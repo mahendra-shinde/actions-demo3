@@ -1,0 +1,38 @@
+name: Contexts and IF Lab
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_extra:
+        description: "Run the conditional step?"
+        type: boolean
+        default: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print github context
+        env:
+          GITHUB_CTX: ${{ toJSON(github) }}
+        run: |
+          echo "=== github context ==="
+          echo "$GITHUB_CTX"
+
+      - name: Print runner context
+        env:
+          RUNNER_CTX: ${{ toJSON(runner) }}
+        run: |
+          echo "=== runner context ==="
+          echo "$RUNNER_CTX"
+
+      - name: Conditional step (main branch + toggle)
+        if: github.ref == 'refs/heads/main' && inputs.run_extra == true
+        run: |
+          echo "Condition met: running on main with run_extra=true"
+          echo "Runner OS: ${{ runner.os }}, Arch: ${{ runner.arch }}"
+
+      - name: Fallback note when skipped
+        if: failure() || cancelled() || !(github.ref == 'refs/heads/main' && inputs.run_extra == true)
+        run: |
+          echo "Conditional step was skipped (ref=${{ github.ref }}, run_extra=${{ inputs.run_extra }})"
